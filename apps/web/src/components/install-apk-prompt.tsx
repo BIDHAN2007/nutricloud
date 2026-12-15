@@ -65,14 +65,14 @@ export function InstallApkPrompt() {
                 href={APK_DOWNLOAD_URL}
                 className="btn-primary flex-1 justify-center py-3 text-sm"
               >
-                Download &amp; Install APK
+                Install App
               </a>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
                 className="btn-ghost flex-1 justify-center py-3 text-sm"
               >
-                Continue on website
+                Continue in Browser
               </button>
             </div>
             <p className="text-[11px] text-slate-400">

@@ -9,10 +9,10 @@ export function Card({ children, className }: { children: ReactNode; className?:
   return <div className={cn('card p-5', className)}>{children}</div>;
 }
 
-export function Stat({ label, value, tone = 'default', sub }: { label: string; value: string | number; tone?: 'default' | 'good' | 'warn' | 'info'; sub?: string }) {
+export function Stat({ label, value, tone = 'default', sub, className }: { label: string; value: string | number; tone?: 'default' | 'good' | 'warn' | 'info'; sub?: string; className?: string }) {
   const tones = { default: 'text-slate-900 dark:text-white', good: 'text-emerald-600', warn: 'text-amber-600', info: 'text-sky-600' };
   return (
-    <Card className="min-w-0">
+    <Card className={cn('min-w-0', className)}>
       <p className="text-sm text-slate-500 dark:text-slate-400">{label}</p>
       <p className={cn('text-2xl font-semibold mt-1', tones[tone])}>{value}</p>
       {sub ? <p className="text-xs text-slate-400 mt-1">{sub}</p> : null}
