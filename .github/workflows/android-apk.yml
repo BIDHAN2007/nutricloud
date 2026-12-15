@@ -6,7 +6,7 @@ on:
       app_url:
         description: 'Live NutriCloud HTTPS URL to wrap inside the APK'
         required: false
-        default: 'https://nutricloud-web.vercel.app'
+        default: 'https://nutricloud-alpha.vercel.app'
   push:
     branches: [main]
     paths:
@@ -31,7 +31,7 @@ jobs:
       - name: Build Debug APK
         working-directory: android
         run: |
-          APP_URL="${{ github.event.inputs.app_url || vars.NUTRICLOUD_WEB_URL || 'https://nutricloud-web.vercel.app' }}"
+          APP_URL="${{ github.event.inputs.app_url || vars.NUTRICLOUD_WEB_URL || 'https://nutricloud-alpha.vercel.app' }}"
           gradle assembleDebug -PNUTRICLOUD_URL="$APP_URL" --no-daemon
 
       - name: Upload NutriCloud APK

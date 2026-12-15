@@ -3,7 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-val appUrl = (project.findProperty("NUTRICLOUD_URL") as String?) ?: "https://nutricloud-web.vercel.app"
+val appUrl = (project.findProperty("NUTRICLOUD_URL") as String?) ?: "https://nutricloud-alpha.vercel.app"
 
 android {
     namespace = "com.bidhan.nutricloud"
