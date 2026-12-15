@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { useAuthStore } from '@/lib/auth-store';
 
 /**
- * Header CTA for the public landing: "Sign in" for visitors,
+ * Header CTA for the public landing: "Choose Role" for visitors,
  * "Open dashboard" once a persisted session exists.
  */
 export function SessionNav() {
@@ -17,5 +17,5 @@ export function SessionNav() {
 
   return user
     ? <Link href="/dashboard" className="btn-primary">Open dashboard</Link>
-    : <Link href="/login" className="btn-primary">Sign in</Link>;
+    : <Link href="/choose-role" className="btn-primary">Choose Role</Link>;
 }

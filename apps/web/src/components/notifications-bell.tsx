@@ -84,7 +84,7 @@ export function NotificationsBell() {
 
       {open ? (
         <div
-          className="fixed md:absolute right-4 md:left-0 md:right-auto bottom-16 md:bottom-auto md:top-full mt-2 w-80 max-w-[calc(100vw-2rem)] z-[95] card !p-4 shadow-xl space-y-3"
+          className="fixed md:absolute right-4 md:left-0 md:right-auto bottom-16 md:bottom-auto md:top-full mt-2 w-80 max-w-[calc(100vw-2rem)] z-[95] card !p-4 shadow-xl space-y-3 text-slate-900 dark:text-slate-100"
           role="dialog"
           aria-label="Notifications"
         >
