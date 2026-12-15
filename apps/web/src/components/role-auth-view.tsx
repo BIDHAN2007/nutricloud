@@ -126,25 +126,32 @@ export function RoleChoiceCards({
   const roles: RoleMeta[] = [ROLE_META['hospital-admin'], ROLE_META.dietitian];
 
   if (mode !== 'both') {
+    if (activeRole) {
+      const selected = ROLE_META[activeRole];
+      return (
+        <div className="mb-5 flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-surface px-3.5 py-2.5">
+          <div className="flex items-center gap-2 text-xs">
+            <span className="text-slate-500 dark:text-slate-400">Selected Role:</span>
+            <span className="font-semibold text-slate-900 dark:text-white">{selected.title}</span>
+          </div>
+          <Link href="/choose-role" className="text-xs font-medium text-brand-700 dark:text-brand-300 hover:underline">
+            Change role
+          </Link>
+        </div>
+      );
+    }
+
     return (
       <div className="grid grid-cols-2 gap-2.5 mb-5">
         {roles.map((r) => {
           const href = mode === 'login' ? `/login/${r.key}` : `/signup/${r.key}`;
-          const active = activeRole === r.key;
           return (
             <Link
               key={r.key}
               href={href}
-              className={`rounded-xl border px-3 py-2.5 text-left transition ${
-                active
-                  ? 'border-brand-600 bg-brand-50 dark:bg-slate-800 dark:border-brand-400 ring-1 ring-brand-500/40'
-                  : 'border-slate-200 dark:border-slate-700 bg-surface hover:border-brand-400 dark:hover:border-brand-500'
-              }`}
+              className="rounded-xl border border-slate-200 dark:border-slate-700 bg-surface px-3 py-2.5 text-left transition hover:border-brand-400 dark:hover:border-brand-500"
             >
-              <div className="flex items-center justify-between gap-1.5">
-                <span className="text-[11px] font-semibold uppercase tracking-wide text-brand-700 dark:text-brand-300">{r.title}</span>
-                {active && <span className="h-2 w-2 rounded-full bg-brand-600 dark:bg-brand-400" />}
-              </div>
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-brand-700 dark:text-brand-300">{r.title}</span>
               <p className="mt-0.5 font-medium text-xs text-slate-700 dark:text-slate-200">{r.cardTitle}</p>
             </Link>
           );
