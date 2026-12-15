@@ -1,0 +1,28 @@
+# NutriCloud API — multi-stage production build
+FROM node:24-alpine AS deps
+WORKDIR /app
+COPY package*.json ./
+COPY apps/api/package.json apps/api/
+COPY packages/shared/package.json packages/shared/
+COPY packages/database/package.json packages/database/
+COPY packages/mcp-tools/package.json packages/mcp-tools/
+RUN npm ci --omit=dev --ignore-scripts || npm install --omit=dev --ignore-scripts
+
+FROM node:24-alpine AS build
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+RUN npm run build -w packages/shared && npm run build -w packages/database && npm run build -w packages/mcp-tools && npm run build -w apps/api
+
+FROM node:24-alpine AS runner
+ENV NODE_ENV=production
+WORKDIR /app
+RUN addgroup -S nc && adduser -S nc -G nc
+COPY --from=build --chown=nc:nc /app/node_modules ./node_modules
+COPY --from=build --chown=nc:nc /app/packages ./packages
+COPY --from=build --chown=nc:nc /app/apps/api/dist ./apps/api/dist
+COPY --from=build --chown=nc:nc /app/apps/api/package.json ./apps/api/
+USER nc
+EXPOSE 4000
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD wget -qO- http://127.0.0.1:4000/api/v1/health || exit 1
+CMD ["node", "apps/api/dist/main.js"]

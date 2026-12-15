@@ -1,0 +1,42 @@
+{
+  "name": "@nutricloud/web",
+  "version": "2.4.0",
+  "private": true,
+  "scripts": {
+    "dev": "NODE_ENV=development node server.mjs",
+    "build": "npm run prisma:generate && npm --prefix ../.. run build -w @nutricloud/shared -w @nutricloud/database -w @nutricloud/mcp-tools -w @nutricloud/api && next build",
+    "prisma:generate": "npx prisma generate --schema=../../packages/database/prisma/schema.prisma",
+    "start": "node server.mjs",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@hookform/resolvers": "^3.9.1",
+    "@nutricloud/api": "2.4.0",
+    "@tanstack/react-query": "^5.62.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "date-fns": "^4.1.0",
+    "framer-motion": "^11.15.0",
+    "lucide-react": "^0.469.0",
+    "next": "^15.1.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-hook-form": "^7.54.0",
+    "socket.io-client": "^4.8.1",
+    "tailwind-merge": "^2.6.0",
+    "zod": "^3.24.1",
+    "zustand": "^5.0.2"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.0"
+  }
+}

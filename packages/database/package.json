@@ -1,0 +1,39 @@
+{
+  "name": "@nutricloud/database",
+  "version": "2.4.0",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./client": {
+      "types": "./dist/client.d.ts",
+      "default": "./dist/client.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "generate": "prisma generate",
+    "migrate": "prisma migrate dev",
+    "migrate:deploy": "prisma migrate deploy",
+    "migrate:status": "prisma migrate status",
+    "seed": "tsx src/seed/main.ts",
+    "seed:demo": "tsx src/seed/demo.ts",
+    "studio": "prisma studio",
+    "seed:kitchen": "tsx src/seed/kitchen.ts"
+  },
+  "dependencies": {
+    "@nutricloud/shared": "2.4.0",
+    "@prisma/client": "^6.2.0",
+    "argon2": "^0.45.2"
+  },
+  "devDependencies": {
+    "prisma": "^6.2.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  }
+}

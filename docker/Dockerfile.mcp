@@ -1,0 +1,13 @@
+FROM node:24-alpine AS build
+WORKDIR /app
+COPY . .
+RUN npm run build -w packages/shared && npm run build -w packages/database && npm run build -w packages/mcp-tools && npm run build -w apps/mcp
+
+FROM node:24-alpine AS runner
+ENV NODE_ENV=production
+WORKDIR /app
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/packages ./packages
+COPY --from=build /app/apps/mcp/dist ./apps/mcp/dist
+EXPOSE 4001
+CMD ["node", "apps/mcp/dist/index.js"]

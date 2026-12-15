@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.next/
+*.log
+.env
+.env.*
+!.env.example
+test-results/
+playwright-report/
+probe/
+.vercel/
+android/.gradle/
+android/app/build/
+android/local.properties

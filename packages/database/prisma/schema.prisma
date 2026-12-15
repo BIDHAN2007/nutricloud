@@ -1,0 +1,643 @@
+// NutriCloud v2 — Multi-tenant PostgreSQL schema (Prisma)
+// Tenancy model: every tenant-owned row carries hospitalId; all tenant-scoped
+// access flows through hospital-scoped repository helpers; DB layer adds
+// defensive FK constraints so cross-hospital references are impossible.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Tenancy & identity
+// ---------------------------------------------------------------------------
+
+enum SubscriptionPlan {
+  TRIAL
+  BASIC
+  PROFESSIONAL
+  ENTERPRISE
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+}
+
+model Hospital {
+  id            String   @id @default(uuid()) @db.Uuid
+  name          String
+  code          String   @unique
+  addressLine   String
+  city          String
+  state         String
+  postalCode    String
+  contactEmail  String
+  contactPhone  String
+  gstNumber     String?
+  subscriptionPlan SubscriptionPlan @default(TRIAL)
+  subscriptionStatus SubscriptionStatus @default(ACTIVE)
+  planExpiresAt DateTime?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  users         User[]
+  patients      Patient[]
+  admissions    Admission[]
+  assessments   NutritionAssessment[]
+  dietPlans     DietPlan[]
+  invoices      Invoice[]
+  menuItems     MenuItem[]
+  foodOrders    PatientOrder[]
+  auditLogs     AuditLog[]
+  webhookEndpoints WebhookEndpoint[]
+  apiKeys       ApiKey[]
+  statistics    HospitalStatistic[]
+
+  @@index([isActive])
+  @@index([city])
+}
+
+model User {
+  id                 String    @id @default(uuid()) @db.Uuid
+  hospitalId         String?   @db.Uuid // null only for SUPER_ADMIN
+  authIdentityId     String    @unique @db.Uuid
+  role               String    // AppRole
+  fullName           String
+  designation        String?
+  employeeCode       String?
+  department         String?
+  isActive           Boolean   @default(true)
+  invitedBy           String?   @db.Uuid
+  lastLoginAt        DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  hospital           Hospital? @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  authIdentity        AuthIdentity @relation(fields: [authIdentityId], references: [id], onDelete: Cascade)
+  admissionsAsDoctor  Admission[] @relation("AdmissionDoctor")
+  admissionsAsDietitian Admission[] @relation("AdmissionDietitian")
+  assessments        NutritionAssessment[]
+  dietPlansCreated   DietPlan[] @relation("DietPlanAuthor")
+  approvalsGiven     DietPlanApproval[] @relation("ApprovalReviewer")
+  auditLogs          AuditLog[]
+  placedFoodOrders   PatientOrder[] @relation("OrderPlacer")
+  notifications      Notification[]
+  aiConversations    AiConversation[]
+  webhooks           WebhookDelivery[]
+  apiKeysCreated     ApiKey[] @relation("ApiKeyCreator")
+
+  @@index([hospitalId, role])
+  @@index([hospitalId, isActive])
+  @@index([fullName])
+}
+
+// One AuthIdentity per human login (email/mobile/google subject). User rows
+// link it to a hospital + role. Separation allows SSO identities to belong to
+// multiple tenants later without leaking hospital data into identity records.
+model AuthIdentity {
+  id              String    @id @default(uuid()) @db.Uuid
+  email           String?   @unique
+  mobile          String?   @unique
+  emailVerifiedAt DateTime?
+  mobileVerifiedAt DateTime?
+  googleSubject   String?   @unique
+  passwordHash    String?   // argon2id — never plaintext
+  passwordSetAt   DateTime?
+  // Set at self-service signup (reference: "Hospital / Ward or Delivery Address")
+  registrationAddress String?
+  failedLoginCount Int       @default(0)
+  lockedUntil     DateTime?
+  recoveryTokenHash String? @db.Uuid
+  recoveryTokenExpiresAt DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  sessions        Session[]
+  otpCodes        OtpCode[]
+  users           User[]
+  notificationPrefs NotificationPref[]
+
+  @@index([email])
+  @@index([mobile])
+}
+
+model Session {
+  id               String    @id @default(uuid()) @db.Uuid
+  authIdentityId   String    @db.Uuid
+  refreshTokenHash String    @unique // sha256 of the opaque token; raw never stored
+  userAgent        String?
+  ip               String?
+  expiresAt        DateTime
+  rotatedAt        DateTime  @default(now())
+  revokedAt        DateTime?
+  lastUsedAt       DateTime  @default(now())
+  createdAt        DateTime  @default(now())
+
+  authIdentity     AuthIdentity @relation(fields: [authIdentityId], references: [id], onDelete: Cascade)
+
+  @@index([authIdentityId, revokedAt])
+  @@index([expiresAt])
+}
+
+model OtpCode {
+  id             String   @id @default(uuid()) @db.Uuid
+  authIdentityId String?  @db.Uuid // null for pre-registration OTPs (identifier not yet a user)
+  identifier     String // normalized email or 10-digit mobile
+  channel        String // EMAIL | MOBILE
+  codeHash       String   // argon2id hash; the raw 6-digit code is NEVER stored
+  purpose        String // LOGIN | PASSWORD_RESET | VERIFY
+  expiresAt      DateTime
+  attempts       Int      @default(0)
+  maxAttempts    Int      @default(5)
+  consumedAt     DateTime?
+  ip             String?
+  createdAt      DateTime @default(now())
+
+  authIdentity   AuthIdentity? @relation(fields: [authIdentityId], references: [id], onDelete: Cascade)
+
+  @@unique([identifier, channel, purpose, createdAt])
+  @@index([identifier, channel, purpose])
+  @@index([expiresAt])
+}
+
+// ---------------------------------------------------------------------------
+// Clinical domain
+// ---------------------------------------------------------------------------
+
+model Patient {
+  id                   String    @id @default(uuid()) @db.Uuid
+  hospitalId           String    @db.Uuid
+  mrn                  String // medical record number, unique per hospital
+  fullName             String
+  mobile               String
+  email                String?
+  dateOfBirth          DateTime
+  gender               String
+  bloodGroup           String    @default("UNKNOWN")
+  addressLine          String?
+  city                 String?
+  state                String?
+  postalCode           String?
+  allergies            String[]  @default([])
+  chronicConditions    String[]  @default([])
+  emergencyContactName String?
+  emergencyContactMobile String?
+  notes                String?
+  createdByUserId      String?   @db.Uuid
+  isActive             Boolean   @default(true)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  hospital             Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  admissions           Admission[]
+  assessments          NutritionAssessment[]
+  dietPlans            DietPlan[]
+  invoices             Invoice[]
+  foodOrders           PatientOrder[]
+  auditLogs            AuditLog[] @relation("PatientAudit")
+
+  @@unique([hospitalId, mrn])
+  @@unique([hospitalId, mobile]) // one record per mobile within a hospital
+  @@index([hospitalId, fullName])
+  @@index([hospitalId, isActive])
+  @@index([hospitalId, createdAt])
+}
+
+model Admission {
+  id             String    @id @default(uuid()) @db.Uuid
+  hospitalId     String    @db.Uuid
+  patientId      String    @db.Uuid
+  doctorId       String?   @db.Uuid
+  dietitianId    String?   @db.Uuid
+  reason         String
+  wardType       String
+  bedNumber      String?
+  status         String    @default("ADMITTED") // ADMITTED | DISCHARGED | TRANSFERRED
+  admittingDoctorNotes String?
+  dischargeNotes String?
+  dischargeSummary String?
+  admittedAt     DateTime  @default(now())
+  dischargedAt   DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  hospital       Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  patient        Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor         User?    @relation("AdmissionDoctor", fields: [doctorId], references: [id], onDelete: SetNull)
+  dietitian      User?    @relation("AdmissionDietitian", fields: [dietitianId], references: [id], onDelete: SetNull)
+  assessments    NutritionAssessment[]
+  dietPlans      DietPlan[]
+  invoices       Invoice[]
+  foodOrders    PatientOrder[]
+  auditLogs      AuditLog[] @relation("AdmissionAudit")
+
+  @@index([hospitalId, status])
+  @@index([hospitalId, admittedAt])
+  @@index([patientId])
+  @@index([doctorId])
+  @@index([dietitianId])
+}
+
+model NutritionAssessment {
+  id                String   @id @default(uuid()) @db.Uuid
+  hospitalId        String   @db.Uuid
+  patientId         String   @db.Uuid
+  admissionId       String?  @db.Uuid
+  dietitianId       String   @db.Uuid
+  weightKg          Float
+  heightCm          Float
+  bmi               Float
+  activityLevel     String
+  clinicalCondition String
+  dietType          String
+  allergyNotes      String[] @default([])
+  labNotes          String?
+  calculatedRequirements Json? // frozen snapshot of requirement calculation
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  hospital    Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  patient     Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  admission   Admission? @relation(fields: [admissionId], references: [id], onDelete: SetNull)
+  dietitian   User     @relation(fields: [dietitianId], references: [id], onDelete: Restrict)
+  dietPlans   DietPlan[]
+
+  @@index([hospitalId, patientId])
+  @@index([patientId])
+}
+
+model DietPlan {
+  id            String    @id @default(uuid()) @db.Uuid
+  hospitalId    String    @db.Uuid
+  patientId     String    @db.Uuid
+  admissionId   String?   @db.Uuid
+  assessmentId  String?   @db.Uuid
+  authorId      String    @db.Uuid
+  title         String
+  targetCaloriesKcal Int
+  proteinG      Float?
+  carbsG        Float?
+  fatsG         Float?
+  dietType      String
+  meals         Json // MealItem[]
+  specialInstructions String?
+  status        String    @default("DRAFT") // DRAFT | PENDING_APPROVAL | APPROVED | REJECTED | ACTIVE | SUPERSEDED
+  reviewedBy    String?   @db.Uuid
+  reviewedAt    DateTime?
+  aiAssisted    Boolean   @default(false)
+  aiModel       String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  hospital    Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  patient     Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  admission   Admission? @relation(fields: [admissionId], references: [id], onDelete: SetNull)
+  assessment  NutritionAssessment? @relation(fields: [assessmentId], references: [id], onDelete: SetNull)
+  author      User     @relation("DietPlanAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  approvals   DietPlanApproval[]
+  auditLogs   AuditLog[] @relation("DietPlanAudit")
+
+  @@index([hospitalId, status])
+  @@index([hospitalId, patientId])
+  @@index([patientId])
+  @@index([status, createdAt])
+}
+
+model DietPlanApproval {
+  id          String   @id @default(uuid()) @db.Uuid
+  hospitalId  String   @db.Uuid
+  dietPlanId  String   @db.Uuid
+  reviewerId  String   @db.Uuid
+  decision    String // APPROVED | REJECTED
+  reviewNotes String
+  createdAt   DateTime @default(now())
+
+  dietPlan    DietPlan @relation(fields: [dietPlanId], references: [id], onDelete: Cascade)
+  reviewer    User     @relation("ApprovalReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@index([hospitalId, dietPlanId])
+}
+
+// ---------------------------------------------------------------------------
+// Billing
+// ---------------------------------------------------------------------------
+
+model Invoice {
+  id             String    @id @default(uuid()) @db.Uuid
+  hospitalId     String    @db.Uuid
+  patientId      String    @db.Uuid
+  admissionId    String?   @db.Uuid
+  invoiceNumber  String
+  items          Json
+  subtotal       Float
+  taxRate        Float     @default(0)
+  taxAmount      Float     @default(0)
+  discount       Float     @default(0)
+  total          Float
+  status         String    @default("DUE") // DUE | PARTIALLY_PAID | PAID | VOID
+  dueDate        DateTime?
+  paidAt         DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  hospital   Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  patient    Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  admission  Admission? @relation(fields: [admissionId], references: [id], onDelete: SetNull)
+
+  @@unique([hospitalId, invoiceNumber])
+  @@index([hospitalId, status])
+  @@index([patientId])
+}
+
+// ---------------------------------------------------------------------------
+// Notifications & communication
+// ---------------------------------------------------------------------------
+
+model NotificationPref {
+  id             String   @id @default(uuid()) @db.Uuid
+  authIdentityId String   @db.Uuid
+  channel        String // EMAIL | SMS | IN_APP
+  category       String // e.g. DIET_PLAN_APPROVED
+  enabled        Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  authIdentity   AuthIdentity @relation(fields: [authIdentityId], references: [id], onDelete: Cascade)
+
+  @@unique([authIdentityId, channel, category])
+}
+
+model Notification {
+  id          String    @id @default(uuid()) @db.Uuid
+  hospitalId  String?   @db.Uuid
+  userId      String    @db.Uuid
+  category    String
+  title       String
+  body        String
+  severity    String    @default("INFO") // INFO | SUCCESS | WARNING | ERROR
+  link        String?
+  readAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  user        User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@index([userId, createdAt])
+  @@index([hospitalId, createdAt])
+}
+
+// Delivery attempts for out-of-app channels (email/SMS) with retry tracking.
+model NotificationDelivery {
+  id            String    @id @default(uuid()) @db.Uuid
+  notificationId String   @db.Uuid
+  channel       String // EMAIL | SMS
+  destination   String
+  status        String    @default("QUEUED") // QUEUED | SENT | DELIVERED | FAILED
+  provider      String?
+  providerMessageId String?
+  attempts      Int       @default(0)
+  lastAttemptAt DateTime?
+  lastError     String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([status])
+  @@index([notificationId])
+}
+
+// ---------------------------------------------------------------------------
+// AI
+// ---------------------------------------------------------------------------
+
+model AiConversation {
+  id             String    @id @default(uuid()) @db.Uuid
+  hospitalId     String?   @db.Uuid
+  userId         String    @db.Uuid
+  title          String    @default("New conversation")
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  user           User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages       AiMessage[]
+}
+
+model AiMessage {
+  id             String    @id @default(uuid()) @db.Uuid
+  conversationId String    @db.Uuid
+  role           String // user | assistant | system | tool
+  content        String
+  toolCalls      Json?
+  metadata       Json? // model, tokens, latency
+  redacted       Boolean   @default(false) // set when content contained PHI that was removed
+  createdAt      DateTime  @default(now())
+
+  conversation   AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Audit, MCP & platform
+// ---------------------------------------------------------------------------
+
+model AuditLog {
+  id           String    @id @default(uuid()) @db.Uuid
+  hospitalId   String?   @db.Uuid
+  actorUserId  String?   @db.Uuid
+  actorRole    String?
+  action       String // e.g. patient.create, dietplan.approve, mcp.tool.call
+  entity       String?
+  entityId     String?   @db.Uuid
+  patientId    String?   @db.Uuid
+  admissionId  String?   @db.Uuid
+  dietPlanId   String?   @db.Uuid
+  source       String // API | WS | MCP | AI | JOB | SYSTEM
+  ip           String?
+  userAgent    String?
+  before       Json?
+  after        Json?
+  metadata     Json?
+  createdAt    DateTime  @default(now())
+
+  actor        User?    @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  hospital     Hospital? @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  patient      Patient? @relation("PatientAudit", fields: [patientId], references: [id], onDelete: SetNull)
+  admission    Admission? @relation("AdmissionAudit", fields: [admissionId], references: [id], onDelete: SetNull)
+  dietPlan     DietPlan? @relation("DietPlanAudit", fields: [dietPlanId], references: [id], onDelete: SetNull)
+
+  @@index([hospitalId, createdAt])
+  @@index([hospitalId, action])
+  @@index([actorUserId, createdAt])
+  @@index([entity, entityId])
+}
+
+model HospitalStatistic {
+  id          String    @id @default(uuid()) @db.Uuid
+  hospitalId  String    @db.Uuid
+  statDate    DateTime  @db.Date
+  admissions  Int       @default(0)
+  discharges  Int       @default(0)
+  dietPlansPending Int  @default(0)
+  dietPlansApproved Int @default(0)
+  revenueInr  Float     @default(0)
+  createdAt   DateTime  @default(now())
+
+  hospital    Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+
+  @@unique([hospitalId, statDate])
+}
+
+// API keys for MCP server & programmatic clients (hashed, never stored raw).
+model ApiKey {
+  id           String    @id @default(uuid()) @db.Uuid
+  hospitalId   String    @db.Uuid
+  name         String
+  keyHash      String    @unique // sha256
+  keyPrefix    String // first 8 chars for identification
+  scopes       String[]  @default([])
+  createdByUserId String @db.Uuid
+  lastUsedAt   DateTime?
+  expiresAt    DateTime?
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+
+  hospital     Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  creator      User     @relation("ApiKeyCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@index([hospitalId])
+}
+
+// Signed webhook endpoints per hospital event category.
+model WebhookEndpoint {
+  id            String    @id @default(uuid()) @db.Uuid
+  hospitalId    String    @db.Uuid
+  url           String
+  secret        String // encrypted at rest via pgcrypto in production hardening guide
+  events        String[]  @default([])
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+
+  deliveries    WebhookDelivery[]
+  hospital      Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+
+  @@index([hospitalId, isActive])
+}
+
+model WebhookDelivery {
+  id             String    @id @default(uuid()) @db.Uuid
+  hospitalId     String    @db.Uuid
+  endpointId     String    @db.Uuid
+  eventId        String    @unique // idempotency key
+  eventType      String
+  payload        Json
+  signature      String
+  status         String    @default("PENDING") // PENDING | DELIVERED | FAILED
+  attempts       Int       @default(0)
+  nextAttemptAt  DateTime?
+  lastStatusCode Int?
+  lastError      String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  endpoint       WebhookEndpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  triggeredById  String?   @db.Uuid
+  triggeredBy    User?     @relation(fields: [triggeredById], references: [id], onDelete: SetNull)
+
+  @@index([status, nextAttemptAt])
+  @@index([endpointId])
+}
+
+// ---------------------------------------------------------------------------
+// Patient food ordering (cloud kitchen) — menu catalogue and orders
+// ---------------------------------------------------------------------------
+
+/// Kitchen menu item. Tenant-scoped; `dietType` matches the filter chips on
+/// the menu page (NORMAL/LIQUID/BLAND/THERAPEUTIC/SPECIAL).
+model MenuItem {
+  id             String   @id @default(uuid()) @db.Uuid
+  hospitalId     String   @db.Uuid
+  name           String
+  description    String
+  dietType       String   @default("NORMAL") // NORMAL | LIQUID | BLAND | THERAPEUTIC | SPECIAL
+  priceInr       Decimal  @db.Decimal(8, 2)
+  caloriesKcal   Int
+  proteinG       Float
+  carbsG         Float
+  fatG           Float
+  fiberG         Float   @default(0)
+  sodiumMg       Int     @default(0)
+  allergens      String[] @default([])
+  tags           String[] @default([]) // e.g. "high-protein", "diabetic-friendly"
+  imageUrl       String?
+  isAvailable    Boolean  @default(true)
+  prepMinutes    Int      @default(20)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  hospital       Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  orderItems     PatientOrderItem[]
+
+  @@index([hospitalId, isAvailable])
+  @@index([hospitalId, dietType])
+  @@unique([hospitalId, name])
+}
+
+/// Patient meal order placed from the ward (cloud kitchen workflow).
+model PatientOrder {
+  id             String   @id @default(uuid()) @db.Uuid
+  hospitalId     String   @db.Uuid
+  patientId      String   @db.Uuid
+  admissionId    String?  @db.Uuid
+  placedById     String?  @db.Uuid // staff user who placed it on behalf of the patient
+  status         String   @default("PLACED") // PLACED | PREPARING | READY | SERVED | CANCELLED
+  paymentMethod  String   @default("UPI") // UPI | CARD | PAYTM | COD
+  paymentStatus  String   @default("PENDING") // PENDING | PAID
+  itemTotalInr   Decimal  @db.Decimal(10, 2)
+  deliveryInr    Decimal  @default(0) @db.Decimal(10, 2)
+  taxInr         Decimal  @default(0) @db.Decimal(10, 2)
+  grandTotalInr  Decimal  @db.Decimal(10, 2)
+  wardRoom       String?
+  bedNumber      String?
+  notes          String?
+  placedAt       DateTime @default(now())
+  readyAt        DateTime?
+  servedAt       DateTime?
+  cancelledAt    DateTime?
+  updatedAt      DateTime @updatedAt
+
+  hospital       Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  patient        Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  admission      Admission? @relation(fields: [admissionId], references: [id], onDelete: SetNull)
+  placedBy       User?    @relation("OrderPlacer", fields: [placedById], references: [id], onDelete: SetNull)
+  items          PatientOrderItem[]
+
+  @@index([hospitalId, status])
+  @@index([hospitalId, placedAt])
+  @@index([patientId])
+}
+
+model PatientOrderItem {
+  id             String   @id @default(uuid()) @db.Uuid
+  orderId        String   @db.Uuid
+  menuItemId     String?  @db.Uuid // null if the item was removed from the menu later
+  nameSnapshot   String   // frozen name at order time
+  unitPriceInr   Decimal  @db.Decimal(8, 2)
+  quantity       Int      @default(1)
+  lineTotalInr   Decimal  @db.Decimal(10, 2)
+  caloriesKcal   Int      @default(0)
+  proteinG       Float    @default(0)
+  carbsG         Float    @default(0)
+  fatG           Float    @default(0)
+
+  order          PatientOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItem       MenuItem?    @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+}

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>NutriCloud — Offline</title>
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #eaf4ee; color: #0f172a; display: grid; place-items: center; min-height: 100vh; padding: 24px; }
+    .card { max-width: 360px; background: #fff; border-radius: 18px; padding: 28px; text-align: center; box-shadow: 0 8px 30px rgba(15, 23, 42, 0.08); }
+    h1 { margin: 0 0 8px; font-size: 20px; color: #0f766e; }
+    p { margin: 0 0 20px; font-size: 14px; color: #475569; line-height: 1.5; }
+    button { background: #0d9488; color: #fff; border: 0; border-radius: 12px; padding: 12px 20px; font-size: 15px; font-weight: 600; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>You're offline</h1>
+    <p>NutriCloud needs an internet connection to load live hospital and patient nutrition records.</p>
+    <button onclick="if (window.NutriBridge) { window.NutriBridge.retry(); } else { location.reload(); }">Retry connection</button>
+  </div>
+</body>
+</html>

@@ -1,0 +1,45 @@
+{
+  "name": "nutricloud",
+  "version": "2.4.0",
+  "private": true,
+  "description": "NutriCloud - Multi-tenant hospital management & clinical nutrition SaaS platform",
+  "packageManager": "npm@11.21.3",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "build": "npm run build -ws --if-present",
+    "dev": "concurrently -n api,web -c blue,green \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "npm run dev -w apps/api",
+    "dev:web": "npm run dev -w apps/web",
+    "dev:mcp": "npm run dev -w apps/mcp",
+    "db:migrate": "npm run migrate -w packages/database",
+    "db:seed": "npm run seed -w packages/database",
+    "db:seed:demo": "npm run seed:demo -w packages/database",
+    "db:studio": "npm run studio -w packages/database",
+    "test": "npm run test -ws --if-present",
+    "test:api": "npm run test -w apps/api",
+    "test:web": "npm run test -w apps/web",
+    "test:e2e": "npm run test:e2e -w apps/web",
+    "lint": "npm run lint -ws --if-present",
+    "typecheck": "npm run typecheck -ws --if-present"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "typescript": "^5.7.0"
+  },
+  "allowScripts": {
+    "@prisma/engines@6.19.3": true,
+    "esbuild@0.28.2": true,
+    "@prisma/client@6.19.3": true,
+    "prisma@6.19.3": true,
+    "argon2@0.45.2": true
+  },
+  "dependencies": {
+    "@types/node": "^24.19.5"
+  }
+}

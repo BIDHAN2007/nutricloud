@@ -1,0 +1,27 @@
+{
+  "name": "@nutricloud/mcp-tools",
+  "version": "2.4.0",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "echo \"mcp-tools tests run via apps/mcp\" && exit 0"
+  },
+  "dependencies": {
+    "@nutricloud/database": "2.4.0",
+    "@nutricloud/shared": "2.4.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0",
+    "@types/node": "^24.0.0"
+  }
+}
