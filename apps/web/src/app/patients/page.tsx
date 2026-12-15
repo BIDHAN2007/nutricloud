@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import useQueryLike from '@/hooks/use-query';
 import { api } from '@/lib/api';
@@ -17,6 +17,15 @@ export default function PatientsPage() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [showForm, setShowForm] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('register') === '1') {
+      setShowForm(true);
+    }
+    const onOpen = () => setShowForm(true);
+    window.addEventListener('nc:open-register-patient', onOpen);
+    return () => window.removeEventListener('nc:open-register-patient', onOpen);
+  }, []);
   const [draft, setDraft] = useState<NewPatientDraft>({ fullName: '', mobile: '', dateOfBirth: '', gender: 'OTHER', bloodGroup: 'UNKNOWN' });
   const [submitting, setSubmitting] = useState(false);
   const q = search ? `&search=${encodeURIComponent(search)}` : '';

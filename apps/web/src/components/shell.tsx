@@ -8,6 +8,8 @@ import { disconnectSocket } from '@/lib/socket';
 import { useCart, hydrateCart } from '@/lib/cart';
 import { clearQueryCache } from '@/hooks/use-query';
 import { NotificationsBell } from './notifications-bell';
+import { useIsApk } from '@/lib/use-apk';
+import { ApkShell } from './apk-shell';
 import { cn } from './ui';
 
 const NAV = [
@@ -25,6 +27,7 @@ const NAV = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { user } = useAuthStore();
+  const isApk = useIsApk();
   const pathname = usePathname() ?? '';
   const router = useRouter();
   const [dark, setDark] = useState(false);
@@ -57,6 +60,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   const items = NAV.filter((n) => user && n.roles.includes(user.role));
+  if (isApk) {
+    return (
+      <ApkShell
+        user={user}
+        navItems={items}
+        cartCount={cartCount}
+        dark={dark}
+        toggleTheme={toggleTheme}
+        logout={logout}
+      >
+        {children}
+      </ApkShell>
+    );
+  }
   const isAdminRole = user?.role === 'HOSPITAL_ADMIN' || user?.role === 'SUPER_ADMIN';
   const sidebarPalette = isAdminRole
     ? 'bg-[#19323A] dark:bg-slate-900 border-slate-700/60 dark:border-slate-800 text-slate-100'

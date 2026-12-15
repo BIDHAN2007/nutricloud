@@ -13,6 +13,9 @@ on:
       - 'android/**'
       - '.github/workflows/android-apk.yml'
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -33,9 +36,24 @@ jobs:
         run: |
           APP_URL="${{ github.event.inputs.app_url || vars.NUTRICLOUD_WEB_URL || 'https://nutricloud-alpha.vercel.app' }}"
           gradle assembleDebug -PNUTRICLOUD_URL="$APP_URL" --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/NutriCloud.apk
 
-      - name: Upload NutriCloud APK
+      - name: Upload NutriCloud APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: nutricloud-android-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/debug/NutriCloud.apk
+
+      - name: Publish Direct Download APK Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="apk-latest"
+          APK="android/app/build/outputs/apk/debug/NutriCloud.apk"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release create "$TAG" "$APK" \
+              --title "NutriCloud Android App (APK)" \
+              --notes "Latest Android WebView APK pointing to https://nutricloud-alpha.vercel.app"
+          fi

@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.view.View
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
@@ -16,12 +17,10 @@ import android.webkit.WebViewClient
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
-    private lateinit var swipeRefresh: SwipeRefreshLayout
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
 
     private val fileChooserLauncher = registerForActivityResult(
@@ -36,10 +35,12 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        swipeRefresh = SwipeRefreshLayout(this)
-        webView = WebView(this)
-        swipeRefresh.addView(webView)
-        setContentView(swipeRefresh)
+        webView = WebView(this).apply {
+            overScrollMode = View.OVER_SCROLL_NEVER
+            isHorizontalScrollBarEnabled = false
+            isVerticalScrollBarEnabled = false
+        }
+        setContentView(webView)
 
         val baseUri = Uri.parse(BuildConfig.APP_URL)
         val allowedHost = baseUri.host ?: ""
@@ -55,6 +56,10 @@ class MainActivity : AppCompatActivity() {
             databaseEnabled = true
             loadWithOverviewMode = true
             useWideViewPort = true
+            setSupportZoom(false)
+            builtInZoomControls = false
+            displayZoomControls = false
+            textZoom = 100
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             userAgentString = "$userAgentString NutriCloudApp/2.4"
         }
@@ -83,7 +88,6 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
-                swipeRefresh.isRefreshing = false
                 CookieManager.getInstance().flush()
             }
 
@@ -93,7 +97,6 @@ class MainActivity : AppCompatActivity() {
                 error: WebResourceError?
             ) {
                 if (request?.isForMainFrame == true) {
-                    swipeRefresh.isRefreshing = false
                     view?.loadUrl("file:///android_asset/offline.html")
                 }
             }
@@ -115,14 +118,6 @@ class MainActivity : AppCompatActivity() {
                     filePathCallback = null
                     false
                 }
-            }
-        }
-
-        swipeRefresh.setOnRefreshListener {
-            if (webView.url?.startsWith("file:///android_asset/") == true) {
-                webView.loadUrl(BuildConfig.APP_URL)
-            } else {
-                webView.reload()
             }
         }
 

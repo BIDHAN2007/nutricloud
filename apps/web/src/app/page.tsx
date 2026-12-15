@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { SessionNav } from '@/components/session-nav';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { MenuPreviewPanel } from '@/components/menu-preview-panel';
+import { InstallApkPrompt } from '@/components/install-apk-prompt';
 
 const features = [
   { icon: '🏥', title: 'Hospital operations', text: 'Admissions, discharges and bed-side diet planning in one shared workspace, updated in real time.' },
@@ -69,6 +70,7 @@ export default function Home() {
               <div className="mt-7 flex flex-wrap gap-3">
                 <Link href="/choose-role" className="btn-primary px-6 py-3 text-base">Choose Role</Link>
                 <a href="#menu-preview" className="btn-ghost px-6 py-3 text-base bg-card">See the menu</a>
+                <InstallApkPrompt />
               </div>
               <dl className="mt-9 grid grid-cols-3 gap-4 max-w-md">
                 <div className="card p-3 !shadow-none bg-card/90"><dt className="text-xl font-bold text-brand-800 dark:text-brand-200">5</dt><dd className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">diet types with filtered menus</dd></div>
