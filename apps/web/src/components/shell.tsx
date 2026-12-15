@@ -36,12 +36,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     hydrateCart();
+    if (isApk) {
+      setDark(false);
+      document.documentElement.classList.remove('dark');
+      return;
+    }
     const saved = localStorage.getItem('nc_theme');
     const prefers = window.matchMedia('(prefers-color-scheme: dark)').matches;
     const isDark = saved === 'dark' || (!saved && prefers);
     setDark(isDark);
     document.documentElement.classList.toggle('dark', isDark);
-  }, []);
+  }, [isApk]);
 
   const toggleTheme = () => {
     const next = !dark;
@@ -56,7 +61,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setAccessToken(undefined);
     disconnectSocket();
     useAuthStore.getState().logout();
-    router.replace('/login');
+    router.replace(isApk ? '/' : '/login');
   };
 
   const items = NAV.filter((n) => user && n.roles.includes(user.role));

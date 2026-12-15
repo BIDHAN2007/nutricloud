@@ -42,7 +42,13 @@ body { @apply bg-surface text-slate-900 dark:text-slate-100 antialiased transiti
 /* Section heading rhythm */
 .h2 { @apply text-xl md:text-2xl font-bold tracking-tight; }
 
-/* Android WebView APK phone-only lock (never applies to desktop/mobile browsers) */
+/* Android WebView APK phone-only lock & crisp white theme (never affects website) */
+html.apk-mode {
+  --surface: 247 250 249;
+  --card: 255 255 255;
+  --muted: 238 244 242;
+  color-scheme: light;
+}
 html.apk-mode,
 html.apk-mode body {
   height: 100dvh;
@@ -58,3 +64,17 @@ html.apk-mode .apk-scroll {
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
 }
+
+@keyframes apkSlideUp {
+  from { opacity: 0; transform: translateY(32px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.apk-slide-up {
+  animation: apkSlideUp 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.apk-only-flex { display: none; }
+html.apk-mode .apk-only-flex { display: flex; }
+html.apk-mode .apk-hide-web { display: none !important; }
+html.apk-mode .apk-hide-theme { display: none !important; }

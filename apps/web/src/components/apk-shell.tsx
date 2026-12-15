@@ -113,7 +113,9 @@ export function ApkShell({
         </div>
       </header>
 
-      <main className="flex-1 min-h-0 apk-scroll px-3.5 py-4 pb-24 select-text">{children}</main>
+      <main className="flex-1 min-h-0 min-w-0 w-full max-w-full apk-scroll px-3.5 py-4 pb-24 select-text">
+        <div className="min-w-0 w-full max-w-full overflow-x-hidden">{children}</div>
+      </main>
 
       {/* Floating AI Assistant above right side of bottom bar */}
       {pathname !== '/ai' && (

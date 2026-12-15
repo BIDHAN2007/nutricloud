@@ -3,9 +3,9 @@ package com.bidhan.nutricloud
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.res.ColorStateList
-import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.Gravity
@@ -28,6 +28,11 @@ import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 
 class MainActivity : AppCompatActivity() {
 
@@ -48,11 +53,10 @@ class MainActivity : AppCompatActivity() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun createSplashOverlay(): LinearLayout {
-        val isNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setBackgroundColor(if (isNight) Color.parseColor("#0B1117") else Color.parseColor("#F5F8F7"))
+            setBackgroundColor(Color.WHITE)
             setPadding(dp(24), dp(24), dp(24), dp(24))
             isClickable = true
         }
@@ -67,14 +71,14 @@ class MainActivity : AppCompatActivity() {
         val tagline = TextView(this).apply {
             text = "Clinical Nutrition & Hospital Care"
             textSize = 14f
-            setTextColor(if (isNight) Color.parseColor("#94A3B8") else Color.parseColor("#475569"))
+            setTextColor(Color.parseColor("#475569"))
             gravity = Gravity.CENTER
             alpha = 0f
         }
         container.addView(tagline, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(22) })
         val loader = ProgressBar(this).apply {
             isIndeterminate = true
-            indeterminateTintList = ColorStateList.valueOf(if (isNight) Color.parseColor("#2DD4BF") else Color.parseColor("#14555C"))
+            indeterminateTintList = ColorStateList.valueOf(Color.parseColor("#14555C"))
         }
         container.addView(loader, LinearLayout.LayoutParams(dp(34), dp(34)))
         logo.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(460L).setInterpolator(DecelerateInterpolator()).start()
@@ -93,11 +97,31 @@ class MainActivity : AppCompatActivity() {
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
         super.onCreate(savedInstanceState)
         launchElapsedMs = SystemClock.elapsedRealtime()
 
-        val root = FrameLayout(this)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        @Suppress("DEPRECATION")
+        window.statusBarColor = Color.WHITE
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = Color.WHITE
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = true
+            isAppearanceLightNavigationBars = true
+        }
+
+        val root = FrameLayout(this).apply {
+            setBackgroundColor(Color.WHITE)
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, windowInsets ->
+            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            v.setPadding(insets.left, insets.top, insets.right, insets.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+
         webView = WebView(this).apply {
+            setBackgroundColor(Color.WHITE)
             overScrollMode = View.OVER_SCROLL_NEVER
             isHorizontalScrollBarEnabled = false
             isVerticalScrollBarEnabled = false
@@ -106,6 +130,7 @@ class MainActivity : AppCompatActivity() {
         root.addView(webView, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         root.addView(splashOverlay, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         setContentView(root)
+        ViewCompat.requestApplyInsets(root)
 
         val baseUri = Uri.parse(BuildConfig.APP_URL)
         val allowedHost = baseUri.host ?: ""
@@ -126,6 +151,13 @@ class MainActivity : AppCompatActivity() {
             displayZoomControls = false
             textZoom = 100
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                @Suppress("DEPRECATION")
+                forceDark = WebSettings.FORCE_DARK_OFF
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                isAlgorithmicDarkeningAllowed = false
+            }
             userAgentString = "$userAgentString NutriCloudApp/2.4"
         }
 

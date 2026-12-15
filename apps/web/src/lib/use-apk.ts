@@ -19,7 +19,10 @@ export function useIsApk(): boolean | null {
   const [isApk, setIsApk] = useState<boolean | null>(null);
   useEffect(() => {
     const detected = detectApkWebView();
-    if (detected) document.documentElement.classList.add('apk-mode');
+    if (detected) {
+      document.documentElement.classList.add('apk-mode');
+      document.documentElement.classList.remove('dark');
+    }
     setIsApk(detected);
   }, []);
   return isApk;

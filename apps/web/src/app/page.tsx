@@ -3,6 +3,7 @@ import { SessionNav } from '@/components/session-nav';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { MenuPreviewPanel } from '@/components/menu-preview-panel';
 import { InstallApkPrompt } from '@/components/install-apk-prompt';
+import { ApkHomeGate } from '@/components/apk-home-gate';
 
 const features = [
   { icon: '🏥', title: 'Hospital operations', text: 'Admissions, discharges and bed-side diet planning in one shared workspace, updated in real time.' },
@@ -34,7 +35,9 @@ function Blobs() {
 
 export default function Home() {
   return (
-    <div className="min-h-dvh bg-surface text-slate-900 dark:text-slate-100">
+    <>
+      <ApkHomeGate />
+      <div className="apk-hide-web min-h-dvh bg-surface text-slate-900 dark:text-slate-100">
       <header className="sticky top-0 z-40 border-b border-slate-200/80 dark:border-slate-800 bg-card/90 backdrop-blur">
         <div className="mx-auto max-w-6xl px-4 h-16 flex items-center justify-between gap-3">
           <Link href="/" className="flex items-center gap-2 font-bold text-lg">
@@ -144,5 +147,6 @@ export default function Home() {
         </section>
       </main>
     </div>
+    </>
   );
 }

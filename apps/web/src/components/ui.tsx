@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 export function cn(...inputs: Parameters<typeof clsx>) { return twMerge(clsx(inputs)); }
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn('card p-5', className)}>{children}</div>;
+  return <div className={cn('card p-5 min-w-0 overflow-hidden', className)}>{children}</div>;
 }
 
 export function Stat({ label, value, tone = 'default', sub, className }: { label: string; value: string | number; tone?: 'default' | 'good' | 'warn' | 'info'; sub?: string; className?: string }) {

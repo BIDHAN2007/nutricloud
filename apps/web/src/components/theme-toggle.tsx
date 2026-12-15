@@ -24,7 +24,7 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
       type="button"
       aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'}
       onClick={toggle}
-      className={`btn-ghost px-3 py-1.5 text-sm ${className}`}
+      className={`apk-hide-theme btn-ghost px-3 py-1.5 text-sm ${className}`}
     >
       {dark ? '☀ Light' : '☾ Dark'}
     </button>
