@@ -6,8 +6,8 @@ import { Card, EmptyState, Skeleton, StatusBadge } from '@/components/ui';
 export default function AdmissionsPage() {
   const [status, setStatus] = useState<'ADMITTED' | 'DISCHARGED' | ''>('');
   const [page, setPage] = useState(1);
-  const { data, loading, meta: hookMeta } = useQueryLike(`/admissions?page=${page}&pageSize=15` + (status ? `&sortBy=status` : ''));
-  const rows = ((data as { data?: { id: string; reason: string; wardType: string; bedNumber: string | null; status: string; admittedAt: string; patient?: { fullName: string; mrn: string }; doctor?: { fullName: string } | null; dietitian?: { fullName: string } | null }[] })?.data) ?? [];
+  const { data, loading, meta: hookMeta } = useQueryLike(`/admissions?page=${page}&pageSize=15` + (status ? `&status=${status}` : ''));
+  const rows = (Array.isArray(data) ? data : (data as { data?: unknown[] })?.data ?? []) as { id: string; reason: string; wardType: string; bedNumber: string | null; status: string; admittedAt: string; patient?: { fullName: string; mrn: string }; doctor?: { fullName: string } | null; dietitian?: { fullName: string } | null }[];
   const meta = (hookMeta as { total?: number; totalPages?: number } | null) ?? {};
   const totalPages = Math.max(1, meta.totalPages ?? 1);
   return (

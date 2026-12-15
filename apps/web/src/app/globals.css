@@ -2,40 +2,42 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Design tokens from the reference screens (clinical teal + soft mint). */
+/* Balanced clinical teal + mint tokens across light and dark modes. */
 :root {
-  --surface: 234 244 238;   /* #EAF4EE light mint page background */
-  --card: 255 255 255;
-  --muted: 231 242 234;    /* #E7F2EA */
+  --surface: 241 247 244;   /* #F1F7F4 crisp mint-tinted light canvas */
+  --card: 255 255 255;      /* #FFFFFF */
+  --muted: 229 240 234;     /* #E5F0EA */
 }
 .dark {
-  --surface: 10 20 18; --card: 15 27 25; --muted: 12 22 20;
+  --surface: 11 19 21;      /* #0B1315 balanced deep slate-teal */
+  --card: 17 29 32;         /* #111D20 elevated dark card */
+  --muted: 24 40 44;        /* #18282C subtle dark surface */
 }
 
 html { scroll-behavior: smooth; }
-body { @apply bg-surface text-slate-800 dark:text-slate-100 antialiased; }
+body { @apply bg-surface text-slate-900 dark:text-slate-100 antialiased transition-colors duration-150; }
 
-/* Cards & controls — flat, friendly, 12–16px radii (reference style). */
-.card { @apply bg-card border border-slate-200/70 dark:border-slate-700/60 rounded-2xl shadow-sm; }
-.btn-primary { @apply inline-flex items-center gap-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold px-4 py-2.5 transition disabled:opacity-50 disabled:cursor-not-allowed; }
-.btn-ghost { @apply inline-flex items-center gap-2 rounded-xl border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 px-4 py-2.5 transition; }
-.input { @apply w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white/70 dark:bg-slate-900/40 px-3.5 py-2.5 outline-none focus:ring-2 focus:ring-brand-500 transition; }
-.label { @apply block text-sm font-medium mb-1.5 text-slate-600 dark:text-slate-300; }
+/* Cards & controls */
+.card { @apply bg-card border border-slate-200/80 dark:border-slate-700/70 rounded-2xl shadow-sm; }
+.btn-primary { @apply inline-flex items-center gap-2 rounded-xl bg-brand-700 hover:bg-brand-800 dark:bg-brand-600 dark:hover:bg-brand-500 text-white font-semibold px-4 py-2.5 transition disabled:opacity-50 disabled:cursor-not-allowed; }
+.btn-ghost { @apply inline-flex items-center gap-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white/70 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/80 px-4 py-2.5 transition; }
+.input { @apply w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900/80 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 px-3.5 py-2.5 outline-none focus:ring-2 focus:ring-brand-500 transition; }
+.label { @apply block text-sm font-medium mb-1.5 text-slate-700 dark:text-slate-300; }
 .badge { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold; }
 
-/* Filter chips row (menu page, reference image 2). */
+/* Filter chips row */
 .chip { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-4 py-1.5 text-sm font-medium transition; }
-.chip-on { @apply bg-brand-700 text-white border-brand-700 shadow-sm; }
-.chip-off { @apply bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-600 hover:border-brand-500 hover:text-brand-700 dark:hover:text-brand-300; }
+.chip-on { @apply bg-brand-700 dark:bg-brand-600 text-white border-brand-700 dark:border-brand-600 shadow-sm; }
+.chip-off { @apply bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-600 hover:border-brand-500 hover:text-brand-700 dark:hover:text-brand-300; }
 
-/* Payment method tiles (checkout, reference image 3/4). */
+/* Payment method tiles */
 .tile { @apply relative flex flex-col items-center gap-1 rounded-xl border-2 p-3 transition cursor-pointer; }
-.tile-on { @apply border-brand-600 bg-brand-50 dark:bg-brand-950/40 ring-2 ring-brand-500/40; }
-.tile-off { @apply border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:border-brand-400; }
+.tile-on { @apply border-brand-600 bg-brand-50 dark:bg-brand-950/50 ring-2 ring-brand-500/40; }
+.tile-off { @apply border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800/80 hover:border-brand-400; }
 
-/* Nutrition macro bars (detail panel). */
+/* Nutrition macro bars */
 .macro { @apply h-2 rounded-full overflow-hidden bg-slate-200/80 dark:bg-slate-700; }
 .macro > i { @apply block h-full rounded-full; }
 
-/* Section heading rhythm. */
+/* Section heading rhythm */
 .h2 { @apply text-xl md:text-2xl font-bold tracking-tight; }

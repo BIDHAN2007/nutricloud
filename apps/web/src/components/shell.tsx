@@ -6,6 +6,7 @@ import { useAuthStore } from '@/lib/auth-store';
 import { api, setAccessToken } from '@/lib/api';
 import { disconnectSocket } from '@/lib/socket';
 import { useCart, hydrateCart } from '@/lib/cart';
+import { clearQueryCache } from '@/hooks/use-query';
 import { NotificationsBell } from './notifications-bell';
 import { cn } from './ui';
 
@@ -48,6 +49,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const logout = async () => {
     await api('/auth/logout', { method: 'POST' }).catch(() => undefined);
+    clearQueryCache();
     setAccessToken(undefined);
     disconnectSocket();
     useAuthStore.getState().logout();

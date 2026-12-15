@@ -28,9 +28,16 @@ export function StatusBadge({ status }: { status: string }) {
     APPROVED: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300',
     REJECTED: 'bg-rose-100 text-rose-700 dark:bg-rose-900/60 dark:text-rose-300',
     DRAFT: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
-    DUE: 'bg-amber-100 text-amber-700', PAID: 'bg-emerald-100 text-emerald-700', VOID: 'bg-slate-200 text-slate-500',
+    DUE: 'bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-300',
+    PAID: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300',
+    VOID: 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400',
+    PLACED: 'bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-300',
+    PREPARING: 'bg-sky-100 text-sky-700 dark:bg-sky-900/60 dark:text-sky-300',
+    READY: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300',
+    SERVED: 'bg-teal-100 text-teal-700 dark:bg-teal-900/60 dark:text-teal-300',
+    CANCELLED: 'bg-rose-100 text-rose-700 dark:bg-rose-900/60 dark:text-rose-300',
   };
-  return <span className={cn('badge', map[status] ?? 'bg-slate-100 text-slate-600')}>{status.replaceAll('_', ' ').toLowerCase()}</span>;
+  return <span className={cn('badge', map[status] ?? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300')}>{status.replaceAll('_', ' ').toLowerCase()}</span>;
 }
 
 export function Skeleton({ className }: { className?: string }) {

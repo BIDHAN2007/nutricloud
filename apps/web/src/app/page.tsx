@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { SessionNav } from '@/components/session-nav';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { MenuPreviewPanel } from '@/components/menu-preview-panel';
 
 const features = [
@@ -20,7 +21,7 @@ const steps = [
 /** Organic mint hero blobs — reference image 1. */
 function Blobs() {
   return (
-    <svg className="absolute inset-0 h-full w-full" viewBox="0 0 500 500" preserveAspectRatio="xMidYMid slice" aria-hidden>
+    <svg className="absolute inset-0 h-full w-full opacity-90 dark:opacity-15" viewBox="0 0 500 500" preserveAspectRatio="xMidYMid slice" aria-hidden>
       <path d="M-30 90 C 70 -10, 190 30, 220 130 C 250 230, 170 310, 90 300 C 10 290, -70 190, -30 90 Z" fill="#d8ece3" />
       <path d="M320 420 C 400 340, 490 390, 480 480 C 470 570, 350 600, 290 560 C 230 520, 240 500, 320 420 Z" fill="#aed9c8" opacity="0.8" />
       <path d="M120 330 C 190 280, 260 330, 250 400 C 240 470, 150 510, 100 470 C 50 430, 50 380, 120 330 Z" fill="#7fc0a8" opacity="0.45" />
@@ -33,8 +34,8 @@ function Blobs() {
 export default function Home() {
   return (
     <div className="min-h-dvh bg-surface text-slate-900 dark:text-slate-100">
-      <header className="sticky top-0 z-40 border-b border-brand-200/60 dark:border-slate-800/70 bg-card/90 dark:bg-slate-950/85 backdrop-blur">
-        <div className="mx-auto max-w-6xl px-4 h-16 flex items-center justify-between">
+      <header className="sticky top-0 z-40 border-b border-brand-200/60 dark:border-slate-800/80 bg-card/90 backdrop-blur">
+        <div className="mx-auto max-w-6xl px-4 h-16 flex items-center justify-between gap-3">
           <Link href="/" className="flex items-center gap-2 font-bold text-lg">
             <span aria-hidden className="grid place-items-center w-8 h-8 rounded-xl bg-brand-700 text-white">N</span>
             <span className="text-brand-800 dark:text-brand-200">NutriCloud</span>
@@ -43,15 +44,18 @@ export default function Home() {
             <a href="#features" className="hover:text-brand-700 dark:hover:text-brand-300 transition">Features</a>
             <a href="#how" className="hover:text-brand-700 dark:hover:text-brand-300 transition">How it works</a>
             <a href="#security" className="hover:text-brand-700 dark:hover:text-brand-300 transition">Security</a>
-            <Link href="/login" className="hover:text-brand-700 dark:hover:text-brand-300 transition">Sign in</Link>
+            <Link href="/choose-role" className="hover:text-brand-700 dark:hover:text-brand-300 transition">Choose Role</Link>
           </nav>
-          <SessionNav />
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <SessionNav />
+          </div>
         </div>
       </header>
 
       <main>
         {/* Hero — mint panel with blobs, reference image 1 */}
-        <section className="relative overflow-hidden bg-brand-100/70 dark:bg-brand-950/30">
+        <section className="relative overflow-hidden bg-brand-100/70 dark:bg-brand-950/25">
           <Blobs />
           <div className="relative mx-auto max-w-6xl px-4 pt-14 pb-16 md:pt-20 md:pb-24 grid lg:grid-cols-2 gap-10 items-center">
             <div>
@@ -64,13 +68,13 @@ export default function Home() {
                 real-time workspace — dietitian-approved menus from our cloud kitchen, tracked live to the ward.
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
-                <Link href="/login" className="btn-primary px-6 py-3 text-base">Sign in to your hospital</Link>
-                <a href="#menu-preview" className="btn-ghost px-6 py-3 text-base bg-white dark:bg-slate-800">See the menu</a>
+                <Link href="/choose-role" className="btn-primary px-6 py-3 text-base">Choose Role</Link>
+                <a href="#menu-preview" className="btn-ghost px-6 py-3 text-base bg-card">See the menu</a>
               </div>
               <dl className="mt-9 grid grid-cols-3 gap-4 max-w-md">
-                <div className="card p-3 !shadow-none bg-white/80 dark:bg-slate-800/80"><dt className="text-xl font-bold text-brand-800 dark:text-brand-200">5</dt><dd className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">diet types with filtered menus</dd></div>
-                <div className="card p-3 !shadow-none bg-white/80 dark:bg-slate-800/80"><dt className="text-xl font-bold text-brand-800 dark:text-brand-200">18</dt><dd className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">dishes per hospital kitchen</dd></div>
-                <div className="card p-3 !shadow-none bg-white/80 dark:bg-slate-800/80"><dt className="text-xl font-bold text-brand-800 dark:text-brand-200">100%</dt><dd className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">human-approved clinical plans</dd></div>
+                <div className="card p-3 !shadow-none bg-card/90"><dt className="text-xl font-bold text-brand-800 dark:text-brand-200">5</dt><dd className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">diet types with filtered menus</dd></div>
+                <div className="card p-3 !shadow-none bg-card/90"><dt className="text-xl font-bold text-brand-800 dark:text-brand-200">18</dt><dd className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">dishes per hospital kitchen</dd></div>
+                <div className="card p-3 !shadow-none bg-card/90"><dt className="text-xl font-bold text-brand-800 dark:text-brand-200">100%</dt><dd className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">human-approved clinical plans</dd></div>
               </dl>
             </div>
 
@@ -79,7 +83,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="features" className="border-t border-brand-200/60 dark:border-slate-800/60 bg-card/60 dark:bg-slate-900/40">
+        <section id="features" className="border-t border-brand-200/60 dark:border-slate-800/70 bg-card/70">
           <div className="mx-auto max-w-6xl px-4 py-16 md:py-24">
             <h2 className="text-3xl font-bold tracking-tight">Built for the whole nutrition team</h2>
             <p className="mt-3 text-slate-600 dark:text-slate-300 max-w-2xl">Everything a multi-tenant hospital SaaS needs on day one — the boring parts done properly, the clinical parts done carefully.</p>
@@ -108,7 +112,7 @@ export default function Home() {
           </ol>
         </section>
 
-        <section id="security" className="border-t border-brand-200/60 dark:border-slate-800/60 bg-card/60 dark:bg-slate-900/40">
+        <section id="security" className="border-t border-brand-200/60 dark:border-slate-800/70 bg-card/70">
           <div className="mx-auto max-w-6xl px-4 py-16 md:py-24 grid lg:grid-cols-2 gap-10 items-center">
             <div>
               <h2 className="text-3xl font-bold tracking-tight">Security you can audit, not just trust</h2>
@@ -132,8 +136,8 @@ export default function Home() {
           <h2 className="text-3xl font-bold tracking-tight">Ready when your ward is</h2>
           <p className="mt-3 text-slate-600 dark:text-slate-300">Sign in with your hospital credentials, or ask your administrator to onboard your team.</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link href="/login" className="btn-primary px-6 py-3 text-base">Sign in</Link>
-            <a href="#menu-preview" className="btn-ghost px-6 py-3 text-base">Explore the menu</a>
+            <Link href="/choose-role" className="btn-primary px-6 py-3 text-base">Choose Role</Link>
+            <Link href="/login" className="btn-ghost px-6 py-3 text-base">Sign in</Link>
           </div>
           <p className="mt-8 text-xs text-slate-400">© 2026 NutriCloud · HIPAA-aware engineering · DPDP-aligned</p>
         </section>

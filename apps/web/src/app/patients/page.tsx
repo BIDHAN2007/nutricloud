@@ -1,7 +1,6 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
 import useQueryLike from '@/hooks/use-query';
 import { api } from '@/lib/api';
 import { Card, EmptyState, Skeleton, StatusBadge } from '@/components/ui';
@@ -65,14 +64,14 @@ export default function PatientsPage() {
             </tr></thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {list.map((p) => (
-                <motion.tr key={p.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                <tr key={p.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
                   <td className="px-5 py-3 font-medium">{p.fullName}</td>
                   <td className="px-3 py-3 text-slate-500">{p.mrn}</td>
                   <td className="px-3 py-3">{p.mobile}</td>
                   <td className="px-3 py-3">{p.bloodGroup}</td>
                   <td className="px-3 py-3 text-xs text-slate-500 max-w-xs truncate">{p.chronicConditions.join(', ') || '—'}</td>
-                  <td className="px-3 py-3"><Link className="text-brand-600 font-medium" href={`/patients/${p.id}`}>Open</Link></td>
-                </motion.tr>
+                  <td className="px-3 py-3"><Link className="text-brand-600 dark:text-brand-400 font-medium" href={`/patients/${p.id}`}>Open</Link></td>
+                </tr>
               ))}
             </tbody>
           </table>

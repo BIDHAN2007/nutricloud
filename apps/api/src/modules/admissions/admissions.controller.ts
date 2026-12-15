@@ -34,11 +34,14 @@ export class AdmissionsController {
   @RequirePermissions('admission:read')
   async list(
     @Request() req: RequestWithUser & { user: AuthenticatedRequest },
-    @Query(new ZodValidationPipe(ListQuery)) q: PaginationQueryType
+    @Query(new ZodValidationPipe(ListQuery)) q: PaginationQueryType,
+    @Query('status') status?: string,
   ) {
     const hospitalId = req.user.hospitalId!;
+    const validStatus = status === 'ADMITTED' || status === 'DISCHARGED' ? status : undefined;
     const where = {
       hospitalId,
+      ...(validStatus ? { status: validStatus } : {}),
       ...(q.search ? { OR: [{ patient: { fullName: { contains: q.search, mode: 'insensitive' as const } } }, { reason: { contains: q.search, mode: 'insensitive' as const } }] } : {}),
     };
     const [rows, total] = await this.prisma.$transaction([

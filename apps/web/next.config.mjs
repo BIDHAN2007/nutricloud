@@ -8,6 +8,8 @@ const apiOrigin = process.env.API_ORIGIN || '';
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  compress: true,
+  images: { unoptimized: true },
   serverExternalPackages: [
     '@nestjs/common',
     '@nestjs/core',

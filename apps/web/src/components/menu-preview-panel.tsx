@@ -21,7 +21,7 @@ export function MenuPreviewPanel() {
   const dishes = pill === 'All' ? DISHES : DISHES.filter((d) => d.tag === pill);
 
   return (
-    <div className="card p-5 md:p-6 bg-white dark:bg-slate-900">
+    <div className="card p-5 md:p-6 bg-card">
       <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Daily Menu &amp; Diet Details</p>
       <div className="mt-3 flex flex-wrap gap-2" role="tablist" aria-label="Diet type preview filter">
         {PILLS.map((p) => (
@@ -43,7 +43,7 @@ export function MenuPreviewPanel() {
         ) : dishes.slice(0, 4).map((m) => (
           <div key={m.name} className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={m.img} alt={m.name} className="w-full h-24 object-cover" loading="lazy" />
+            <img src={m.img} alt={m.name} className="w-full h-24 object-cover" loading="lazy" decoding="async" />
             <div className="p-2.5">
               <p className="text-sm font-semibold leading-tight">{m.name}</p>
               <p className="text-xs text-slate-500 mt-0.5">{m.tag} · {m.kcal} kcal</p>

@@ -12,15 +12,23 @@ interface NotificationItem {
   createdAt: string;
 }
 
+let cachedUnread = { count: 0, ts: 0 };
+
 export function NotificationsBell() {
   const [open, setOpen] = useState(false);
-  const [unread, setUnread] = useState(0);
+  const [unread, setUnread] = useState(cachedUnread.count);
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(false);
 
-  const loadUnread = async () => {
+  const loadUnread = async (force = false) => {
+    if (!force && Date.now() - cachedUnread.ts < 15_000) return;
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
     const r = await api<{ count: number }>('/notifications/unread-count').catch(() => null);
-    if (r?.success && r.data) setUnread(r.data.count ?? 0);
+    if (r?.success && r.data) {
+      const count = r.data.count ?? 0;
+      cachedUnread = { count, ts: Date.now() };
+      setUnread(count);
+    }
   };
 
   const loadList = async () => {
@@ -32,7 +40,7 @@ export function NotificationsBell() {
 
   useEffect(() => {
     void loadUnread();
-    const timer = setInterval(() => void loadUnread(), 30_000);
+    const timer = setInterval(() => void loadUnread(true), 45_000);
     return () => clearInterval(timer);
   }, []);
 
