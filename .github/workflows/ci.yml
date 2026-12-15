@@ -21,15 +21,22 @@ jobs:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/nutricloud_test
       REDIS_URL: redis://localhost:6379
       ACCESS_TOKEN_SECRET: ci-secret-ci-secret-ci-secret-1234
+      WEBHOOK_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
       SEED_DEMO_PASSWORD_HASH: ${{ secrets.SEED_DEMO_PASSWORD_HASH }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm }
       - run: npm ci || npm install
+      - run: npm run generate -w packages/database
       - run: npm run build -w packages/shared -w packages/database -w packages/mcp-tools
-      - run: npm run db:migrate -- --skip-generate
-        working-directory: packages/database
+      - run: npm run migrate:deploy -w packages/database
+      - name: Seed CI test database
+        run: |
+          if [ -z "$SEED_DEMO_PASSWORD_HASH" ]; then
+            export SEED_DEMO_PASSWORD_HASH="$(node -e "import('./packages/database/dist/util/hash.js').then(m => m.hashPassword('ChangeMe#2024')).then(h => console.log(h))")"
+          fi
+          npm run db:seed
       - run: npm run build -w apps/api
         env: { NODE_ENV: test }
       - run: npm run test -w apps/api
