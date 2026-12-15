@@ -129,15 +129,10 @@ export function RoleChoiceCards({
     if (activeRole) {
       const selected = ROLE_META[activeRole];
       return (
-        <div className="mb-5 flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-surface px-3.5 py-2.5">
-          <div className="flex items-center gap-2 text-xs">
-            <span className="text-slate-500 dark:text-slate-400">Selected Role:</span>
-            <span className="font-semibold text-slate-900 dark:text-white">{selected.title}</span>
-          </div>
-          <Link href="/choose-role" className="text-xs font-medium text-brand-700 dark:text-brand-300 hover:underline">
-            Change role
-          </Link>
-        </div>
+        <p className="mb-4 text-center text-xs text-slate-500 dark:text-slate-400">
+          Selected Role:{' '}
+          <span className="font-semibold text-slate-900 dark:text-white">{selected.title}</span>
+        </p>
       );
     }
 
